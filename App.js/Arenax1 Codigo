@@ -1,0 +1,967 @@
+
+import React, { useState } from "react";
+import {
+  SafeAreaView,
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  TextInput,
+  StatusBar,
+  Alert
+} from "react-native";
+
+const C = {
+  bg: "#0B1020",
+  panel: "#151D33",
+  panel2: "#1D2945",
+  cyan: "#45E0D0",
+  purple: "#9274FF",
+  white: "#F5F7FF",
+  muted: "#9AA8C7",
+  green: "#5CE39A",
+  orange: "#FFB454",
+  red: "#FF647C"
+};
+
+const players = [
+  { name: "NEXUS", id: "X1-839251", points: 2480, level: 12, wins: 31 },
+  { name: "RAVEN", id: "X1-204817", points: 2210, level: 10, wins: 27 },
+  { name: "VOLT", id: "X1-553920", points: 1980, level: 9, wins: 22 },
+  { name: "KIRA", id: "X1-129664", points: 1760, level: 8, wins: 19 }
+];
+
+function Btn({ title, onPress, secondary = false }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{
+        backgroundColor: secondary ? C.panel2 : C.cyan,
+        padding: 14,
+        borderRadius: 12,
+        alignItems: "center",
+        marginTop: 9
+      }}
+    >
+      <Text style={{
+        color: secondary ? C.white : C.bg,
+        fontWeight: "900"
+      }}>
+        {title}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+function Card({ children }) {
+  return (
+    <View style={{
+      backgroundColor: C.panel,
+      borderColor: "#253250",
+      borderWidth: 1,
+      borderRadius: 16,
+      padding: 15,
+      marginBottom: 12
+    }}>
+      {children}
+    </View>
+  );
+}
+
+function Label({ children }) {
+  return (
+    <Text style={{
+      color: C.muted,
+      fontSize: 12,
+      fontWeight: "700",
+      letterSpacing: 1,
+      marginBottom: 8
+    }}>
+      {children}
+    </Text>
+  );
+}
+
+export default function App() {
+  const [tab, setTab] = useState("Início");
+  const [points, setPoints] = useState(1000);
+  const [nick, setNick] = useState("PLAYER X1");
+
+  const [duelName, setDuelName] = useState("");
+  const [roomCode, setRoomCode] = useState("");
+  const [activeRoom, setActiveRoom] = useState(null);
+
+  const [duels, setDuels] = useState([
+    {
+      id: "X1001",
+      game: "Free Fire",
+      host: "RAVEN",
+      participants: ["RAVEN"],
+      stake: 100,
+      status: "Aguardando jogador"
+    },
+    {
+      id: "X1002",
+      game: "Call of Duty Mobile",
+      host: "KIRA",
+      participants: ["KIRA"],
+      stake: 150,
+      status: "Aguardando jogador"
+    }
+  ]);
+
+  const [guild, setGuild] = useState("FÊNIX GAMING");
+  const [guildLevel, setGuildLevel] = useState(3);
+  const [guildXP, setGuildXP] = useState(3450);
+
+  const [friends, setFriends] = useState(["RAVEN", "VOLT", "KIRA"]);
+  const [message, setMessage] = useState("");
+
+  const [chat, setChat] = useState([
+    "NEXUS: Bora fechar um X1?",
+    "RAVEN: Chama na sala!",
+    "MOD: Respeite todos os jogadores."
+  ]);
+
+  const [notice, setNotice] = useState(
+    "Bem-vindo à Arena X1! Você recebeu 1.000 pontos iniciais."
+  );
+
+  const menu = [
+    "Início",
+    "Duelos",
+    "Ranking",
+    "Guildas",
+    "Comunidade",
+    "Perfil"
+  ];
+
+  const heading = (title, subtitle) => (
+    <View style={{ marginBottom: 18 }}>
+      <Text style={{
+        color: C.white,
+        fontSize: 25,
+        fontWeight: "900"
+      }}>
+        {title}
+      </Text>
+      <Text style={{ color: C.muted, marginTop: 4 }}>
+        {subtitle}
+      </Text>
+    </View>
+  );
+
+  const nav = () => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ marginBottom: 18 }}
+    >
+      {menu.map(item => (
+        <TouchableOpacity
+          key={item}
+          onPress={() => setTab(item)}
+          style={{
+            paddingVertical: 10,
+            paddingHorizontal: 14,
+            marginRight: 8,
+            borderRadius: 20,
+            backgroundColor: tab === item ? C.cyan : C.panel
+          }}
+        >
+          <Text style={{
+            color: tab === item ? C.bg : C.muted,
+            fontWeight: "800"
+          }}>
+            {item}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </ScrollView>
+  );
+
+  // CRIAR SALA E ENTRAR AUTOMATICAMENTE
+  const createRoom = () => {
+    if (!duelName.trim()) {
+      Alert.alert("Atenção", "Digite o nome do jogo.");
+      return;
+    }
+
+    if (points < 100) {
+      Alert.alert("Pontos insuficientes", "Você precisa de 100 pontos para criar uma sala.");
+      return;
+    }
+
+    const newRoom = {
+      id: "X1" + Date.now().toString().slice(-6),
+      game: duelName.trim(),
+      host: nick,
+      participants: [nick],
+      stake: 100,
+      status: "Aguardando jogador"
+    };
+
+    setPoints(points - 100);
+    setDuels(previous => [newRoom, ...previous]);
+    setActiveRoom(newRoom);
+    setDuelName("");
+    setNotice("Sua sala foi criada com sucesso!");
+    setTab("Sala");
+  };
+
+  // ENTRAR EM UMA SALA
+  const enterRoom = (room) => {
+    if (room.participants.includes(nick)) {
+      setActiveRoom(room);
+      setTab("Sala");
+      return;
+    }
+
+    if (room.participants.length >= 2) {
+      Alert.alert("Sala cheia", "Essa sala já possui dois jogadores.");
+      return;
+    }
+
+    const updatedRoom = {
+      ...room,
+      participants: [...room.participants, nick],
+      status: "Pronta para jogar"
+    };
+
+    setDuels(previous =>
+      previous.map(item =>
+        item.id === room.id ? updatedRoom : item
+      )
+    );
+
+    setActiveRoom(updatedRoom);
+    setNotice("Você entrou na sala!");
+    setTab("Sala");
+  };
+
+  // ENTRAR USANDO CÓDIGO
+  const enterByCode = () => {
+    const foundRoom = duels.find(
+      room => room.id.toUpperCase() === roomCode.trim().toUpperCase()
+    );
+
+    if (!foundRoom) {
+      Alert.alert("Sala não encontrada", "Confira o código e tente novamente.");
+      return;
+    }
+
+    enterRoom(foundRoom);
+    setRoomCode("");
+  };
+
+  const leaveRoom = () => {
+    setActiveRoom(null);
+    setTab("Duelos");
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <StatusBar barStyle="light-content" />
+
+      <ScrollView contentContainerStyle={{
+        padding: 18,
+        paddingBottom: 40
+      }}>
+
+        {/* CABEÇALHO */}
+        <View style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 20
+        }}>
+          <View>
+            <Text style={{
+              color: C.cyan,
+              fontWeight: "900",
+              letterSpacing: 2,
+              fontSize: 12
+            }}>
+              ARENA X1
+            </Text>
+
+            <Text style={{
+              color: C.white,
+              fontSize: 21,
+              fontWeight: "900"
+            }}>
+              Play. Win. Evolve.
+            </Text>
+          </View>
+
+          <View style={{
+            backgroundColor: C.panel,
+            borderRadius: 14,
+            padding: 12
+          }}>
+            <Text style={{
+              color: C.orange,
+              fontWeight: "900"
+            }}>
+              ◈ {points.toLocaleString("pt-BR")}
+            </Text>
+
+            <Text style={{ color: C.muted, fontSize: 10 }}>
+              PONTOS X1
+            </Text>
+          </View>
+        </View>
+
+        {tab !== "Sala" && nav()}
+
+        {/* INÍCIO */}
+        {tab === "Início" && (
+          <>
+            {heading(
+              "Sua arena começa aqui",
+              "Desafie jogadores, evolua e conquiste seu lugar no ranking."
+            )}
+
+            <Card>
+              <Text style={{ color: C.cyan, fontWeight: "900" }}>
+                BEM-VINDO, {nick.toUpperCase()}
+              </Text>
+
+              <Text style={{
+                color: C.white,
+                fontSize: 20,
+                fontWeight: "900",
+                marginTop: 7
+              }}>
+                Sua jornada começa agora!
+              </Text>
+
+              <Text style={{ color: C.muted, marginTop: 5 }}>
+                Use pontos virtuais nos duelos e ganhe XP com suas partidas.
+              </Text>
+
+              <Btn
+                title="Encontrar duelo"
+                onPress={() => setTab("Duelos")}
+              />
+            </Card>
+
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Card>
+                  <Text style={{ color: C.muted }}>NÍVEL</Text>
+                  <Text style={{
+                    color: C.purple,
+                    fontSize: 25,
+                    fontWeight: "900"
+                  }}>
+                    05
+                  </Text>
+                  <Text style={{ color: C.muted, fontSize: 11 }}>
+                    XP 640 / 1.000
+                  </Text>
+                </Card>
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <Card>
+                  <Text style={{ color: C.muted }}>VITÓRIAS</Text>
+                  <Text style={{
+                    color: C.green,
+                    fontSize: 25,
+                    fontWeight: "900"
+                  }}>
+                    12
+                  </Text>
+                  <Text style={{ color: C.muted, fontSize: 11 }}>
+                    Perfil em evolução
+                  </Text>
+                </Card>
+              </View>
+            </View>
+
+            <Card>
+              <Label>DESTAQUE DA TEMPORADA</Label>
+              <Text style={{
+                color: C.white,
+                fontSize: 18,
+                fontWeight: "900"
+              }}>
+                Temporada Neon
+              </Text>
+
+              <Text style={{ color: C.muted, marginTop: 5 }}>
+                Suba no ranking e desbloqueie medalhas virtuais.
+              </Text>
+
+              <Btn
+                title="Ver ranking"
+                secondary
+                onPress={() => setTab("Ranking")}
+              />
+            </Card>
+
+            <Card>
+              <Label>NOTIFICAÇÃO</Label>
+              <Text style={{ color: C.white }}>{notice}</Text>
+            </Card>
+          </>
+        )}
+
+        {/* DUELos */}
+        {tab === "Duelos" && (
+          <>
+            {heading(
+              "Duelos & salas",
+              "Crie sua sala ou entre em uma partida."
+            )}
+
+            <Card>
+              <Label>CRIAR NOVA SALA</Label>
+
+              <TextInput
+                value={duelName}
+                onChangeText={setDuelName}
+                placeholder="Nome do jogo (ex.: Free Fire)"
+                placeholderTextColor={C.muted}
+                style={{
+                  backgroundColor: C.bg,
+                  color: C.white,
+                  padding: 12,
+                  borderRadius: 10
+                }}
+              />
+
+              <Btn
+                title="Criar sala e entrar (100 pontos)"
+                onPress={createRoom}
+              />
+            </Card>
+
+            <Card>
+              <Label>ENTRAR COM CÓDIGO</Label>
+
+              <TextInput
+                value={roomCode}
+                onChangeText={setRoomCode}
+                placeholder="Digite o código da sala"
+                placeholderTextColor={C.muted}
+                autoCapitalize="characters"
+                style={{
+                  backgroundColor: C.bg,
+                  color: C.white,
+                  padding: 12,
+                  borderRadius: 10
+                }}
+              />
+
+              <Btn
+                title="Procurar sala"
+                secondary
+                onPress={enterByCode}
+              />
+            </Card>
+
+            <Label>SALAS DISPONÍVEIS</Label>
+
+            {duels.map(room => (
+              <Card key={room.id}>
+                <Text style={{
+                  color: C.cyan,
+                  fontWeight: "900"
+                }}>
+                  {room.game}
+                </Text>
+
+                <Text style={{
+                  color: C.white,
+                  fontSize: 17,
+                  fontWeight: "800",
+                  marginTop: 6
+                }}>
+                  {room.host}
+                </Text>
+
+                <Text style={{
+                  color: C.muted,
+                  marginTop: 5,
+                  fontSize: 12
+                }}>
+                  Código: {room.id}
+                </Text>
+
+                <Text style={{
+                  color: C.muted,
+                  marginTop: 5
+                }}>
+                  Jogadores: {room.participants.length}/2
+                </Text>
+
+                <View style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  marginTop: 9
+                }}>
+                  <Text style={{ color: C.orange }}>
+                    ◈ {room.stake} pontos
+                  </Text>
+
+                  <Text style={{ color: C.green }}>
+                    {room.status}
+                  </Text>
+                </View>
+
+                <Btn
+                  title={
+                    room.participants.includes(nick)
+                      ? "Abrir minha sala"
+                      : "Entrar na sala"
+                  }
+                  secondary
+                  onPress={() => enterRoom(room)}
+                />
+              </Card>
+            ))}
+          </>
+        )}
+
+        {/* TELA DA SALA */}
+        {tab === "Sala" && (
+          <>
+            {heading(
+              "Sala X1",
+              "Prepare-se para o seu duelo."
+            )}
+
+            {activeRoom && (
+              <>
+                <Card>
+                  <Text style={{
+                    color: C.cyan,
+                    fontWeight: "900",
+                    fontSize: 12
+                  }}>
+                    PARTIDA
+                  </Text>
+
+                  <Text style={{
+                    color: C.white,
+                    fontSize: 24,
+                    fontWeight: "900",
+                    marginTop: 8
+                  }}>
+                    {activeRoom.game}
+                  </Text>
+
+                  <Text style={{
+                    color: C.orange,
+                    fontWeight: "900",
+                    marginTop: 12
+                  }}>
+                    ◈ {activeRoom.stake} pontos
+                  </Text>
+
+                  <Text style={{
+                    color: C.muted,
+                    marginTop: 15
+                  }}>
+                    CÓDIGO DA SALA
+                  </Text>
+
+                  <Text style={{
+                    color: C.cyan,
+                    fontSize: 23,
+                    fontWeight: "900",
+                    marginTop: 5
+                  }}>
+                    {activeRoom.id}
+                  </Text>
+
+                  <Btn
+                    title="Copiar código"
+                    secondary
+                    onPress={() => Alert.alert(
+                      "Código da sala",
+                      activeRoom.id
+                    )}
+                  />
+                </Card>
+
+                <Card>
+                  <Label>JOGADORES NA SALA</Label>
+
+                  {activeRoom.participants.map((player, index) => (
+                    <View key={index} style={{
+                      padding: 12,
+                      backgroundColor: C.panel2,
+                      borderRadius: 10,
+                      marginBottom: 8
+                    }}>
+                      <Text style={{
+                        color: C.white,
+                        fontWeight: "800"
+                      }}>
+                        {player}
+                      </Text>
+
+                      <Text style={{
+                        color: C.green,
+                        fontSize: 11,
+                        marginTop: 3
+                      }}>
+                        {player === activeRoom.host ? "CRIADOR DA SALA" : "JOGADOR"}
+                      </Text>
+                    </View>
+                  ))}
+
+                  {activeRoom.participants.length < 2 && (
+                    <Text style={{
+                      color: C.muted,
+                      marginTop: 8
+                    }}>
+                      Aguardando outro jogador entrar...
+                    </Text>
+                  )}
+
+                  {activeRoom.participants.length === 2 && (
+                    <Text style={{
+                      color: C.green,
+                      fontWeight: "900",
+                      marginTop: 8
+                    }}>
+                      Dois jogadores na sala. Duelo pronto!
+                    </Text>
+                  )}
+                </Card>
+
+                <Card>
+                  <Label>INFORMAÇÕES</Label>
+
+                  <Text style={{ color: C.white }}>
+                    Criador: {activeRoom.host}
+                  </Text>
+
+                  <Text style={{
+                    color: C.muted,
+                    marginTop: 8
+                  }}>
+                    Status: {activeRoom.status}
+                  </Text>
+
+                  <Btn
+                    title="Voltar para os duelos"
+                    secondary
+                    onPress={leaveRoom}
+                  />
+                </Card>
+              </>
+            )}
+          </>
+        )}
+
+        {/* RANKING */}
+        {tab === "Ranking" && (
+          <>
+            {heading(
+              "Ranking X1",
+              "Temporada Neon • classificação por pontos"
+            )}
+
+            {players.map((player, index) => (
+              <Card key={player.id}>
+                <View style={{
+                  flexDirection: "row",
+                  alignItems: "center"
+                }}>
+                  <Text style={{
+                    color: index === 0 ? C.orange : C.muted,
+                    fontSize: 20,
+                    fontWeight: "900",
+                    width: 35
+                  }}>
+                    #{index + 1}
+                  </Text>
+
+                  <View style={{ flex: 1 }}>
+                    <Text style={{
+                      color: C.white,
+                      fontWeight: "900"
+                    }}>
+                      {player.name}
+                    </Text>
+
+                    <Text style={{
+                      color: C.muted,
+                      fontSize: 11
+                    }}>
+                      {player.id} • Nível {player.level} • {player.wins} vitórias
+                    </Text>
+                  </View>
+
+                  <Text style={{
+                    color: C.cyan,
+                    fontWeight: "900"
+                  }}>
+                    {player.points}
+                  </Text>
+                </View>
+              </Card>
+            ))}
+          </>
+        )}
+
+        {/* GUILDAS */}
+        {tab === "Guildas" && (
+          <>
+            {heading(
+              "Guildas",
+              "Monte sua equipe e evolua em conjunto."
+            )}
+
+            <Card>
+              <Text style={{
+                color: C.purple,
+                fontSize: 12,
+                fontWeight: "900"
+              }}>
+                SUA GUILDA
+              </Text>
+
+              <Text style={{
+                color: C.white,
+                fontSize: 23,
+                fontWeight: "900",
+                marginTop: 5
+              }}>
+                {guild}
+              </Text>
+
+              <Text style={{
+                color: C.muted,
+                marginTop: 6
+              }}>
+                Nível {guildLevel} • 8 membros • {guildXP} XP coletivo
+              </Text>
+
+              <Btn
+                title="Contribuir com 50 XP"
+                onPress={() => {
+                  setGuildXP(guildXP + 50);
+
+                  if ((guildXP + 50) % 500 === 0) {
+                    setGuildLevel(guildLevel + 1);
+                  }
+
+                  setNotice("Você contribuiu com 50 XP para sua guilda!");
+                }}
+              />
+            </Card>
+
+            <Card>
+              <Label>GUILDAS EM DESTAQUE</Label>
+
+              <Text style={{ color: C.white, fontWeight: "800" }}>
+                ⚡ TROVÃO • Nível 7
+              </Text>
+
+              <Text style={{
+                color: C.muted,
+                marginVertical: 8
+              }}>
+                🌙 NIGHT RAID • Nível 5
+              </Text>
+
+              <Text style={{ color: C.muted }}>
+                🔥 FÊNIX GAMING • Nível 3
+              </Text>
+
+              <Btn
+                title="Solicitar entrada"
+                secondary
+                onPress={() => setNotice(
+                  "Pedido de entrada enviado (demonstração)."
+                )}
+              />
+            </Card>
+          </>
+        )}
+
+        {/* COMUNIDADE */}
+        {tab === "Comunidade" && (
+          <>
+            {heading(
+              "Comunidade X1",
+              "Converse, encontre amigos e mantenha o respeito."
+            )}
+
+            <Card>
+              <Label>AMIGOS</Label>
+
+              {friends.map(friend => (
+                <Text key={friend} style={{
+                  color: C.white,
+                  marginBottom: 8
+                }}>
+                  🟢 {friend}
+                  <Text style={{ color: C.muted }}> • online</Text>
+                </Text>
+              ))}
+
+              <Btn
+                title="Adicionar amigo de exemplo"
+                secondary
+                onPress={() => setFriends([
+                  ...friends,
+                  "PLAYER" + (friends.length + 1)
+                ])}
+              />
+            </Card>
+
+            <Card>
+              <Label>CHAT GERAL</Label>
+
+              {chat.map((item, index) => (
+                <Text key={index} style={{
+                  color: C.white,
+                  marginBottom: 9
+                }}>
+                  {item}
+                </Text>
+              ))}
+
+              <TextInput
+                value={message}
+                onChangeText={setMessage}
+                placeholder="Escreva uma mensagem..."
+                placeholderTextColor={C.muted}
+                style={{
+                  backgroundColor: C.bg,
+                  color: C.white,
+                  padding: 12,
+                  borderRadius: 10,
+                  marginTop: 8
+                }}
+              />
+
+              <Btn
+                title="Enviar"
+                onPress={() => {
+                  if (message.trim()) {
+                    setChat([
+                      ...chat,
+                      nick + ": " + message.trim()
+                    ]);
+                    setMessage("");
+                  }
+                }}
+              />
+
+              <Text style={{
+                color: C.muted,
+                fontSize: 11,
+                marginTop: 8
+              }}>
+                Protótipo de chat local. A moderação real será conectada ao servidor.
+              </Text>
+            </Card>
+          </>
+        )}
+
+        {/* PERFIL */}
+        {tab === "Perfil" && (
+          <>
+            {heading(
+              "Seu perfil",
+              "Sua identidade e progresso na Arena X1."
+            )}
+
+            <Card>
+              <Text style={{
+                color: C.cyan,
+                fontSize: 12,
+                fontWeight: "900"
+              }}>
+                ID DO JOGADOR • X1-839251
+              </Text>
+
+              <TextInput
+                value={nick}
+                onChangeText={setNick}
+                placeholder="Seu nickname"
+                placeholderTextColor={C.muted}
+                style={{
+                  backgroundColor: C.bg,
+                  color: C.white,
+                  padding: 12,
+                  borderRadius: 10,
+                  marginTop: 12
+                }}
+              />
+
+              <Text style={{
+                color: C.white,
+                fontSize: 21,
+                fontWeight: "900",
+                marginTop: 12
+              }}>
+                {nick}
+              </Text>
+
+              <Text style={{
+                color: C.muted,
+                marginTop: 5
+              }}>
+                Nível 5 • 12 vitórias • 4 derrotas
+              </Text>
+
+              <Text style={{
+                color: C.green,
+                marginTop: 12
+              }}>
+                Conquista: Primeiro Duelo
+              </Text>
+
+              <Btn
+                title="Reportar jogador / segurança"
+                secondary
+                onPress={() => setNotice(
+                  "Denúncia registrada localmente (demonstração)."
+                )}
+              />
+            </Card>
+
+            <Card>
+              <Label>SEU SALDO</Label>
+
+              <Text style={{
+                color: C.orange,
+                fontSize: 30,
+                fontWeight: "900"
+              }}>
+                ◈ {points.toLocaleString("pt-BR")}
+              </Text>
+
+              <Btn
+                title="Repor saldo de teste (+100)"
+                secondary
+                onPress={() => setPoints(points + 100)}
+              />
+            </Card>
+          </>
+        )}
+
+        <Text style={{
+          color: "#64718E",
+          textAlign: "center",
+          fontSize: 10,
+          marginTop: 15
+        }}>
+          PROTÓTIPO DEMONSTRATIVO • PONTOS VIRTUAIS • SEM DINHEIRO REAL
+          {"\n"}
+          Salas, chat, ranking e guildas ainda não sincronizam entre dispositivos.
+        </Text>
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
